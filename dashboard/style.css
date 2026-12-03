@@ -8,6 +8,10 @@ h1{font-size:20px;margin:0}h2{font-size:15px;margin:24px 0 8px}
 .meta{color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .badge{padding:1px 8px;border-radius:99px;border:1px solid var(--line);font-size:12px}
 .badge.ok{color:var(--good);border-color:var(--good)}.badge.fail{color:var(--bad);border-color:var(--bad)}
+.stabs{display:flex;flex-wrap:wrap;gap:6px;padding:4px 16px 10px;max-width:1200px;margin:0 auto}
+.stab{font:inherit;font-weight:600;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 14px;cursor:pointer}
+.stab.active{color:var(--card);background:var(--fg);border-color:var(--fg)}
+.stabs:empty,.stabs.single{display:none}
 .tabs{display:flex;gap:4px;padding:0 16px;max-width:1200px;margin:0 auto;border-bottom:1px solid var(--line)}
 .tab{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;color:var(--muted);font:inherit;cursor:pointer}
 .tab.active{color:var(--fg);border-bottom-color:var(--accent)}

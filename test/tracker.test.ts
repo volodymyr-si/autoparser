@@ -45,8 +45,8 @@ class FakeSource implements Source {
 }
 
 const day = (n: number) => new Date(Date.UTC(2026, 9, 1 + n, 9)).toISOString();
-const A: SearchConfig = { name: 'A', url: 'https://auto.ria.com/a', enabled: true };
-const B: SearchConfig = { name: 'B', url: 'https://auto.ria.com/b', enabled: true };
+const A: SearchConfig = { name: 'A', url: 'https://auto.ria.com/a', enabled: true, notify: ['me'] };
+const B: SearchConfig = { name: 'B', url: 'https://auto.ria.com/b', enabled: true, notify: ['me'] };
 
 const ad = (id: number, priceUsd: number | null = 10000): ListingSummary => ({
   id,

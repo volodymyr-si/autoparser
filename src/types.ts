@@ -6,6 +6,8 @@ export interface SearchConfig {
   /** Search URL copied from the auto.ria.com address bar. */
   url: string;
   enabled: boolean;
+  /** Telegram recipients by name ("me" = TELEGRAM_CHAT_ID, others from TELEGRAM_CHATS). Default ["me"]. */
+  notify: string[];
 }
 
 /** One ad as seen on a search results page. */
