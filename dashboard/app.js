@@ -5,6 +5,7 @@ var TZ = 'Europe/Kyiv';
 var data = null;
 var sorts = { active: { k: 'daysOnMarket', dir: -1 }, sold: { k: 'closedAt', dir: -1 } };
 var expanded = {};
+var curSid = null; // selected search tab; the hash #s=<name> picks it
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function fmtNum(n) { return n == null ? '—' : Math.round(n).toLocaleString('uk-UA').replace(/ /g, ' '); }
@@ -29,7 +30,7 @@ function setOptions(sel, items, allLabel, keep) {
   if (items.some(function (i) { return String(i.v) === cur; })) sel.value = cur;
 }
 function num(id) { var v = $(id).value; return v === '' ? null : Number(v); }
-function inSearch(item, sid) { return !sid || item.searchIds.indexOf(Number(sid)) >= 0; }
+function inSearch(item) { return curSid == null || item.searchIds.indexOf(curSid) >= 0; }
 
 var SYM = { USD: '$', UAH: '₴', EUR: '€' };
 function money(v, cur) {
@@ -55,11 +56,11 @@ function deltaHtml(l) {
 }
 
 function filtered() {
-  var sid = $('f-search').value, brand = $('f-brand').value, model = $('f-model').value;
+  var brand = $('f-brand').value, model = $('f-model').value;
   var yf = num('f-yfrom'), yt = num('f-yto'), pf = num('f-pfrom'), pt = num('f-pto');
   var q = $('f-text').value.trim().toLowerCase();
   return data.active.filter(function (l) {
-    if (!inSearch(l, sid)) return false;
+    if (!inSearch(l)) return false;
     if (brand && l.brand !== brand) return false;
     if (model && l.model !== model) return false;
     if (yf != null && (l.year == null || l.year < yf)) return false;
@@ -137,18 +138,17 @@ function renderRows(tbody, table, list, st, withClosed) {
 
 function renderActive() {
   var list = sorted(filtered(), sorts.active);
-  $('count').textContent = 'Показано ' + list.length + ' з ' + data.active.length;
+  $('count').textContent = 'Показано ' + list.length + ' з ' + data.active.filter(inSearch).length;
   renderRows('rows', 'tbl', list, sorts.active, false);
 }
 
 function refreshModelOptions() {
-  var sid = $('f-search').value, brand = $('f-brand').value;
-  var models = uniq(data.active.filter(function (l) { return inSearch(l, sid) && (!brand || l.brand === brand); }).map(function (l) { return l.model; }));
+  var brand = $('f-brand').value;
+  var models = uniq(data.active.filter(function (l) { return inSearch(l) && (!brand || l.brand === brand); }).map(function (l) { return l.model; }));
   setOptions($('f-model'), models.map(function (m) { return { v: m, t: m }; }), 'Усі моделі', true);
 }
 function refreshBrandOptions() {
-  var sid = $('f-search').value;
-  var brands = uniq(data.active.filter(function (l) { return inSearch(l, sid); }).map(function (l) { return l.brand; }));
+  var brands = uniq(data.active.filter(inSearch).map(function (l) { return l.brand; }));
   setOptions($('f-brand'), brands.map(function (m) { return { v: m, t: m }; }), 'Усі марки', true);
 }
 
@@ -168,11 +168,11 @@ function barChart(rows) {
 }
 
 function soldFiltered() {
-  var sid = $('s-search').value, period = Number($('s-period').value) || 0;
+  var period = Number($('s-period').value) || 0;
   var since = period ? Date.parse(data.generatedAt) - period * 86400000 : 0;
   var q = $('s-text').value.trim().toLowerCase();
   return data.sold.filter(function (l) {
-    if (!inSearch(l, sid)) return false;
+    if (!inSearch(l)) return false;
     if (since && Date.parse(l.closedAt) < since) return false;
     if (q && (l.title + ' ' + (l.city || '') + ' ' + (l.brand || '') + ' ' + (l.model || '')).toLowerCase().indexOf(q) < 0) return false;
     return true;
@@ -180,7 +180,7 @@ function soldFiltered() {
 }
 function renderSoldList() {
   var list = sorted(soldFiltered(), sorts.sold);
-  $('s-count').textContent = 'Показано ' + list.length + ' з ' + data.sold.length;
+  $('s-count').textContent = 'Показано ' + list.length + ' з ' + data.sold.filter(inSearch).length;
   renderRows('s-rows', 't-sold', list, sorts.sold, true);
 }
 function discounts(list) {
@@ -242,18 +242,40 @@ function renderHeader() {
   b.textContent = 'Останній запуск: ' + fmtDT(r.finishedAt || r.startedAt) + ' — ' + (r.ok ? 'успішно' : 'з помилками') + (r.requests != null ? ', запитів: ' + r.requests : '');
 }
 
-function init() {
-  var opts = data.searches.map(function (s) { return { v: s.id, t: s.name }; });
-  setOptions($('f-search'), opts, 'Усі пошуки');
-  setOptions($('s-search'), opts, 'Усі пошуки');
+function hashSearch() {
+  var m = /(?:^#|&)s=([^&]*)/.exec(location.hash);
+  if (!m) return null;
+  var name = decodeURIComponent(m[1]);
+  var s = data.searches.filter(function (x) { return x.name === name; })[0];
+  return s ? s.id : null;
+}
+function selectSearch(id) {
+  curSid = id;
+  Array.prototype.forEach.call(document.querySelectorAll('.stab'), function (b) { b.classList.toggle('active', Number(b.dataset.id) === id); });
   refreshBrandOptions(); refreshModelOptions();
-  renderHeader(); renderActive(); renderSold();
+  renderActive(); renderSold();
+}
+function renderSearchTabs() {
+  var nav = $('stabs');
+  nav.innerHTML = data.searches.map(function (s) { return '<button class="stab" data-id="' + s.id + '">' + esc(s.name) + '</button>'; }).join('');
+  nav.classList.toggle('single', data.searches.length < 2);
+  nav.onclick = function (e) {
+    var b = e.target.closest('.stab'); if (!b) return;
+    var s = data.searches.filter(function (x) { return x.id === Number(b.dataset.id); })[0];
+    history.replaceState(null, '', '#s=' + encodeURIComponent(s.name));
+    selectSearch(s.id);
+  };
+}
 
-  $('f-search').onchange = function () { refreshBrandOptions(); refreshModelOptions(); renderActive(); };
+function init() {
+  renderHeader();
+  renderSearchTabs();
+  selectSearch(hashSearch() || (data.searches[0] ? data.searches[0].id : null));
+  window.onhashchange = function () { var id = hashSearch(); if (id) selectSearch(id); };
   $('f-brand').onchange = function () { refreshModelOptions(); renderActive(); };
   ['f-model', 'f-yfrom', 'f-yto', 'f-pfrom', 'f-pto'].forEach(function (id) { $(id).oninput = renderActive; });
   $('f-text').oninput = renderActive;
-  $('s-search').onchange = $('s-period').onchange = renderSold;
+  $('s-period').onchange = renderSold;
   $('s-text').oninput = renderSold;
   function sortable(table, st, render) {
     $(table).tHead.onclick = function (e) {

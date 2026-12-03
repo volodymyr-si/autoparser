@@ -16,6 +16,9 @@
    `https://api.telegram.org/bot<TOKEN>/getUpdates` і візьміть `message.chat.id`.
 3. **Секрети репозиторію** (Settings → Secrets and variables → Actions):
    `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
+   Щоб дайджест пошуку отримував хтось інший: у `searches.yaml` задайте пошуку `notify: friend`,
+   людина натискає **Start** у боті й дізнається свій id (наприклад, у [@userinfobot](https://t.me/userinfobot)),
+   а ви додаєте секрет `TELEGRAM_CHATS` = `friend:<id>` (кілька — через кому).
 4. **GitHub Pages:** Settings → Pages → Source: **GitHub Actions**.
 5. **Перевірка доступу з GitHub:** Actions → `daily` → Run workflow → увімкнути `probe`.
    Якщо в лозі `probe ok: ... total=N parsed=N`, сайт віддає дані на IP GitHub.

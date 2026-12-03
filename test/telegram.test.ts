@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatDigest, formatFailure, sendTelegram } from '../src/report/telegram.js';
+import { chatIdFor, formatDigest, formatFailure, sendTelegram } from '../src/report/telegram.js';
 import type { ListingView, PriceDrop, RunReport, SearchReport, SoldView } from '../src/types.js';
 
 function listing(over: Partial<ListingView> = {}): ListingView {
@@ -264,7 +264,38 @@ describe('formatFailure', () => {
   });
 });
 
+describe('recipients', () => {
+  it('maps me to TELEGRAM_CHAT_ID and others to TELEGRAM_CHATS', () => {
+    const env = { TELEGRAM_CHAT_ID: ' 42 ', TELEGRAM_CHATS: 'friend:123, bob=-100456\nann:7' };
+    expect(chatIdFor('me', env)).toBe('42');
+    expect(chatIdFor('friend', env)).toBe('123');
+    expect(chatIdFor('bob', env)).toBe('-100456');
+    expect(chatIdFor('ann', env)).toBe('7');
+    expect(chatIdFor('nobody', env)).toBeUndefined();
+    expect(chatIdFor('friend', {})).toBeUndefined();
+  });
+
+  it('a single-search digest links to its dashboard tab; notes go to the footer', () => {
+    const text = joined(
+      formatDigest(report({ searches: [search({ search: 'Passat B6' })] }), {
+        dashboardUrl: 'https://x.github.io/a/',
+        notes: ['немає chat_id для friend'],
+      }),
+    );
+    expect(text).toContain('<a href="https://x.github.io/a/#s=Passat%20B6">Дашборд</a>');
+    expect(text).toContain('⚠️ немає chat_id для friend');
+  });
+});
+
 describe('sendTelegram', () => {
+  it('sends to the named recipient', async () => {
+    const fetchMock = vi.fn(async () => new Response('{"ok":true}', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await sendTelegram(['hi'], { TELEGRAM_BOT_TOKEN: 'T', TELEGRAM_CHAT_ID: '1', TELEGRAM_CHATS: 'friend:99' }, 'friend');
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body)).chat_id).toBe('99');
+  });
+
   it('dry run: prints messages and does not call fetch when credentials are missing', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

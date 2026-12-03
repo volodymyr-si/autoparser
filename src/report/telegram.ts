@@ -140,15 +140,26 @@ function packMessages(blocks: string[]): string[] {
   return messages;
 }
 
-export function formatDigest(report: RunReport, opts: { dashboardUrl?: string } = {}): string[] {
+/** Dashboard link; a digest of a single search opens that search's tab. */
+function dashboardLink(url: string, searches: SearchReport[]): string {
+  return searches.length === 1 ? `${url}#s=${encodeURIComponent(searches[0]!.search)}` : url;
+}
+
+export function formatDigest(
+  report: RunReport,
+  opts: { dashboardUrl?: string; notes?: string[] } = {},
+): string[] {
   const blocks = [`<b>🚗 AutoRia — ${formatKyivDate(report.finishedAt)}</b>`];
   for (const search of report.searches) {
     blocks.push('', ...searchBlocks(search));
   }
 
   const footer: string[] = [];
-  if (opts.dashboardUrl) footer.push(`<a href="${escapeHtml(opts.dashboardUrl)}">Дашборд</a>`);
+  if (opts.dashboardUrl) {
+    footer.push(`<a href="${escapeHtml(dashboardLink(opts.dashboardUrl, report.searches))}">Дашборд</a>`);
+  }
   if (report.errors.length > 0) footer.push(`⚠️ ${report.errors.length} помилок`);
+  for (const note of opts.notes ?? []) footer.push(`⚠️ ${escapeHtml(note)}`);
   if (footer.length > 0) blocks.push('', ...footer);
 
   return packMessages(blocks);
@@ -193,21 +204,40 @@ async function postMessage(token: string, chatId: string, text: string): Promise
     res = await send();
   }
   if (!res.ok) {
-    const hint = res.status === 404 ? ' (TELEGRAM_BOT_TOKEN is wrong: Telegram does not know this bot)' : '';
-    throw new Error(`Telegram sendMessage failed: HTTP ${res.status}${hint}: ${await res.text()}`);
+    const body = await res.text();
+    const hint =
+      res.status === 404
+        ? ' (TELEGRAM_BOT_TOKEN is wrong: Telegram does not know this bot)'
+        : /chat not found/i.test(body)
+          ? ' (wrong chat id, or the recipient has not pressed Start in the bot)'
+          : '';
+    throw new Error(`Telegram sendMessage failed: HTTP ${res.status}${hint}: ${body}`);
   }
 }
 
-/** Sends messages in order. Without TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID it only prints them (dry run). */
-export async function sendTelegram(
-  messages: string[],
-  env: Record<string, string | undefined> = process.env,
-): Promise<void> {
+type Env = Record<string, string | undefined>;
+
+/** The owner ("me") is TELEGRAM_CHAT_ID; others come from TELEGRAM_CHATS like "friend:123456, bob=789". */
+export function chatIdFor(name: string, env: Env = process.env): string | undefined {
+  if (name === 'me') return env.TELEGRAM_CHAT_ID?.trim() || undefined;
+  for (const pair of (env.TELEGRAM_CHATS ?? '').split(/[\s,;]+/)) {
+    const [key, id] = pair.split(/[:=]/);
+    if (key === name && id) return id;
+  }
+  return undefined;
+}
+
+export function hasBotToken(env: Env = process.env): boolean {
+  return !!env.TELEGRAM_BOT_TOKEN?.trim();
+}
+
+/** Sends messages in order to a recipient. Without the bot token or the chat id it only prints them (dry run). */
+export async function sendTelegram(messages: string[], env: Env = process.env, to = 'me'): Promise<void> {
   // Secrets pasted by hand often carry stray whitespace or a "bot" prefix.
   const token = env.TELEGRAM_BOT_TOKEN?.trim().replace(/^bot/, '');
-  const chatId = env.TELEGRAM_CHAT_ID?.trim();
+  const chatId = chatIdFor(to, env);
   if (!token || !chatId) {
-    console.log('TELEGRAM_BOT_TOKEN або TELEGRAM_CHAT_ID не задано: dry run, повідомлення у stdout.');
+    console.log(`Немає бота або chat_id для «${to}»: dry run, повідомлення у stdout.`);
     for (const message of messages) console.log(`\n----- повідомлення -----\n${message}`);
     return;
   }

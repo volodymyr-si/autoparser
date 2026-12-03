@@ -2,7 +2,8 @@ import { loadSearches } from './config.js';
 import { openDb } from './db.js';
 import { createAutoRiaSource } from './source/autoria.js';
 import { runTracker } from './tracker.js';
-import { formatDigest, formatFailure, sendTelegram } from './report/telegram.js';
+import { formatFailure, sendTelegram } from './report/telegram.js';
+import { deliverDigests } from './report/route.js';
 
 const DB_PATH = process.env.DB_PATH ?? 'data/autoria.db';
 const CONFIG_PATH = process.env.SEARCHES_PATH ?? 'searches.yaml';
@@ -36,7 +37,7 @@ async function track(): Promise<boolean> {
   const db = openDb(DB_PATH);
   try {
     const report = await runTracker(db, createAutoRiaSource(), searches, new Date().toISOString());
-    await sendTelegram(formatDigest(report, { dashboardUrl: dashboardUrl() }));
+    await deliverDigests(report, searches, { dashboardUrl: dashboardUrl() });
     console.log(`run #${report.runId}: ok=${report.ok} requests=${report.requests}`);
     for (const e of report.errors) console.log(`::warning::${e}`);
     for (const s of report.searches.filter((s) => !s.ok)) console.log(`::warning::${s.search}: ${s.error}`);
