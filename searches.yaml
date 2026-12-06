@@ -12,3 +12,7 @@ searches:
     # B6 (2005–2010), sedan, diesel, manual, in Ukraine and customs-cleared
     url: "https://auto.ria.com/uk/search/?search_type=1&category=1&bodystyle[0]=3&all[0].any[0].brand=84&all[0].any[0].any[0].model=39690&all[0].any[0].any[0].any[0].generation=3204&all[1].any[0].fuel[0]=2&gearbox[0]=1&abroad=0&customs_cleared=1"
     notify: friend
+
+  - name: Volvo 2020+ до $40k
+    # all models, 2020+, up to $40 000, everything except electric (petrol, diesel, LPG, all hybrids)
+    url: "https://auto.ria.com/uk/search/?search_type=1&category=1&all[0].any[0].brand=85&all[0].any[0].year[0]=2020&all[1].any[0].fuel[0]=1&all[1].any[0].fuel[1]=2&all[1].any[0].fuel[2]=3&all[1].any[0].fuel[3]=4&all[1].any[0].fuel[4]=8&all[1].any[0].fuel[5]=5&all[1].any[0].fuel[6]=10&all[1].any[0].fuel[7]=11&all[1].any[0].fuel[8]=12&price[0]=1&price[2]=40000&abroad=0&customs_cleared=1"
