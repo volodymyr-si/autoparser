@@ -1,8 +1,13 @@
 name: daily
 
 on:
+  # GitHub delays scheduled runs by up to ~14 h here, or drops them. Several early slots, and every
+  # scheduled run after the first successful one of the (Kyiv) day exits without doing anything.
+  # Off the hour: GitHub delays :00 runs the most.
   schedule:
-    - cron: '23 8 * * *' # 08:23 UTC (off the hour: GitHub delays/drops :00 runs) = 11:23 Kyiv (summer) / 10:23 (winter)
+    - cron: '23 2 * * *'
+    - cron: '23 5 * * *'
+    - cron: '23 8 * * *'
   workflow_dispatch:
     inputs:
       probe:
@@ -37,7 +42,7 @@ jobs:
 
       - name: Track
         if: ${{ !inputs.probe }}
-        run: npm run track
+        run: npm run track -- ${{ github.event_name == 'schedule' && '--once-a-day' || '' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
