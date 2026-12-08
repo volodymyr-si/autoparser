@@ -2,6 +2,7 @@ import { loadSearches } from './config.js';
 import { openDb } from './db.js';
 import { createAutoRiaSource } from './source/autoria.js';
 import { runTracker } from './tracker.js';
+import { ranSuccessfullyToday } from './schedule.js';
 import { formatFailure, sendTelegram } from './report/telegram.js';
 import { deliverDigests } from './report/route.js';
 
@@ -36,6 +37,11 @@ async function track(): Promise<boolean> {
   const searches = loadSearches(CONFIG_PATH);
   const db = openDb(DB_PATH);
   try {
+    // Scheduled runs fire several times a day because GitHub delays or drops them; only the first one works.
+    if (process.argv.includes('--once-a-day') && ranSuccessfullyToday(db, new Date().toISOString())) {
+      console.log('already ran successfully today (Kyiv time): skipping');
+      return true;
+    }
     const report = await runTracker(db, createAutoRiaSource(), searches, new Date().toISOString());
     await deliverDigests(report, searches, { dashboardUrl: dashboardUrl() });
     console.log(`run #${report.runId}: ok=${report.ok} requests=${report.requests}`);
