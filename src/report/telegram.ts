@@ -184,9 +184,12 @@ async function readRetryAfter(res: Response): Promise<number> {
   }
 }
 
+/** Waits before each retry of a network error or 5xx; api.telegram.org sometimes times out from Actions. */
+export const telegramRetry = { delaysMs: [5_000, 15_000, 45_000], timeoutMs: 30_000 };
+
 async function postMessage(token: string, chatId: string, text: string): Promise<void> {
   const url = `https://api.telegram.org/bot${token}/sendMessage`;
-  const send = () =>
+  const once = () =>
     fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -196,7 +199,20 @@ async function postMessage(token: string, chatId: string, text: string): Promise
         parse_mode: 'HTML',
         disable_web_page_preview: true,
       }),
+      signal: AbortSignal.timeout(telegramRetry.timeoutMs),
     });
+  const send = async (): Promise<Response> => {
+    for (let attempt = 0; ; attempt++) {
+      const delay = telegramRetry.delaysMs[attempt];
+      try {
+        const res = await once();
+        if (res.status < 500 || delay === undefined) return res;
+      } catch (e) {
+        if (delay === undefined) throw e;
+      }
+      await sleep(delay);
+    }
+  };
 
   let res = await send();
   if (res.status === 429) {
