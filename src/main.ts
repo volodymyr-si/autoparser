@@ -4,7 +4,7 @@ import { createAutoRiaSource } from './source/autoria.js';
 import { runTracker } from './tracker.js';
 import { ranSuccessfullyToday } from './schedule.js';
 import { formatFailure, sendTelegram } from './report/telegram.js';
-import { deliverDigests } from './report/route.js';
+import { deliverRun, flushOutbox, planDigests } from './report/route.js';
 
 const DB_PATH = process.env.DB_PATH ?? 'data/autoria.db';
 const CONFIG_PATH = process.env.SEARCHES_PATH ?? 'searches.yaml';
@@ -37,16 +37,20 @@ async function track(): Promise<boolean> {
   const searches = loadSearches(CONFIG_PATH);
   const db = openDb(DB_PATH);
   try {
+    // Digests an earlier run could not deliver go out first, even when this run then skips.
+    const stuck = await flushOutbox(db);
     // Scheduled runs fire several times a day because GitHub delays or drops them; only the first one works.
     if (process.argv.includes('--once-a-day') && ranSuccessfullyToday(db, new Date().toISOString())) {
       console.log('already ran successfully today (Kyiv time): skipping');
-      return true;
+      return stuck.length === 0;
     }
     const report = await runTracker(db, createAutoRiaSource(), searches, new Date().toISOString());
-    await deliverDigests(report, searches, { dashboardUrl: dashboardUrl() });
+    const left = await deliverRun(db, report.runId, planDigests(report, searches, { dashboardUrl: dashboardUrl() }));
     console.log(`run #${report.runId}: ok=${report.ok} requests=${report.requests}`);
     for (const e of report.errors) console.log(`::warning::${e}`);
     for (const s of report.searches.filter((s) => !s.ok)) console.log(`::warning::${s.search}: ${s.error}`);
+    // Undelivered digests stay in the outbox; a red job makes that visible.
+    if (left.length > 0 || stuck.length > 0) return false;
     return report.searches.length === 0 || report.searches.some((search) => search.ok);
   } finally {
     db.close();
@@ -56,7 +60,8 @@ async function track(): Promise<boolean> {
 async function main(): Promise<void> {
   if (process.argv.includes('--probe')) return probe();
   try {
-    // Partial failures are reported in the digest. Fail the job if every enabled search failed.
+    // Partial failures are reported in the digest. Fail the job if every enabled search failed
+    // or a digest could not be delivered.
     if (!(await track())) process.exitCode = 1;
   } catch (err) {
     console.error(err);

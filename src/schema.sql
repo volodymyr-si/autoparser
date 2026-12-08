@@ -64,7 +64,9 @@ CREATE TABLE IF NOT EXISTS runs (
   finished_at   TEXT,
   ok            INTEGER,
   requests      INTEGER,
-  error         TEXT
+  error         TEXT,
+  -- Telegram messages of this run not delivered yet: JSON [{to, messages}]; NULL when all sent
+  outbox        TEXT
 );
 
 CREATE TABLE IF NOT EXISTS events (
