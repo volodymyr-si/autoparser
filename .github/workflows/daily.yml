@@ -10,6 +10,10 @@ on:
     - cron: '23 8 * * *'
   workflow_dispatch:
     inputs:
+      kuga_only:
+        description: Initialize only the Ford Kuga search
+        type: boolean
+        default: false
       probe:
         description: Only check that auto.ria.com answers from Actions (no DB writes)
         type: boolean
@@ -39,6 +43,19 @@ jobs:
       - name: Probe
         if: inputs.probe
         run: npm run probe
+
+      - name: Select Ford Kuga for initial collection
+        if: inputs.kuga_only && !inputs.probe
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import YAML from 'yaml';
+          const { searches } = YAML.parse(fs.readFileSync('searches.yaml', 'utf8'));
+          const selected = searches.filter(s => s.name === 'Ford Kuga 2021+ до $26k');
+          if (selected.length !== 1) throw new Error('Missing Kuga search');
+          fs.writeFileSync('kuga.yaml', YAML.stringify({ searches: selected }));
+          JS
+          echo "SEARCHES_PATH=kuga.yaml" >> "$GITHUB_ENV"
 
       - name: Track
         if: ${{ !inputs.probe }}
