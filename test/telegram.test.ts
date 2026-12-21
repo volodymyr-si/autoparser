@@ -70,8 +70,8 @@ describe('formatDigest', () => {
               soldCount: 3,
               sold: [
                 sold({ price: 14000, firstPrice: 15500, priceUsd: 14000 }),
-                sold({ price: 600000, currency: 'UAH', firstPrice: 600000, priceUsd: 14500, daysOnMarket: 7 }),
-                sold({ price: null, currency: null, firstPrice: null, priceUsd: 9000 }),
+                sold({ mileageKm: 0, price: 600000, currency: 'UAH', firstPrice: 600000, priceUsd: 14500, daysOnMarket: 7 }),
+                sold({ mileageKm: null, price: null, currency: null, firstPrice: null, priceUsd: 9000 }),
               ],
             }),
           ],
@@ -79,8 +79,8 @@ describe('formatDigest', () => {
       ),
     );
     expect(text).toContain('<b>Продані / зняті:</b>');
-    expect(text).toContain('Toyota Camry 2018</a>, $14 000 (було $15 500, −9,7%), 40 дн. на ринку');
-    expect(text).toContain('Toyota Camry 2018</a>, 600 000 ₴ ≈ $14 500, 7 дн. на ринку');
+    expect(text).toContain('Toyota Camry 2018</a>, пробіг 120 тис. км, $14 000 (було $15 500, −9,7%), 40 дн. на ринку');
+    expect(text).toContain('Toyota Camry 2018</a>, пробіг 0 км, 600 000 ₴ ≈ $14 500, 7 дн. на ринку');
     expect(text).toContain('Toyota Camry 2018</a>, $9 000, 40 дн. на ринку');
   });
 
@@ -124,13 +124,18 @@ describe('formatDigest', () => {
   it('formats a new listing with thousands separators and thousand-km mileage', () => {
     const text = joined(formatDigest(report({ searches: [search({ newListings: [listing()] })] })));
     expect(text).toContain(
-      '• <a href="https://auto.ria.com/uk/auto_toyota_camry_1.html">Toyota Camry 2018</a>, 2018, 120 тис. км, $15 500, Київ',
+      '• <a href="https://auto.ria.com/uk/auto_toyota_camry_1.html">Toyota Camry 2018</a>, 2018, пробіг 120 тис. км, $15 500, Київ',
     );
   });
 
   it('formats fractional thousand-km mileage with a decimal comma', () => {
     const text = joined(formatDigest(report({ searches: [search({ newListings: [listing({ mileageKm: 12345 })] })] })));
     expect(text).toContain('12,3 тис. км');
+  });
+
+  it('shows short distances in kilometres on new listings', () => {
+    const text = joined(formatDigest(report({ searches: [search({ newListings: [listing({ mileageKm: 850 })] })] })));
+    expect(text).toContain('пробіг 850 км');
   });
 
   it('omits null fields instead of printing them', () => {
@@ -160,7 +165,7 @@ describe('formatDigest', () => {
     };
     const text = joined(formatDigest(report({ searches: [search({ priceDrops: [drop] })] })));
     expect(text).toContain('Подешевшали:');
-    expect(text).toContain('$20 000 → $18 500 (−$1 500, −7,5%), 3 дн. на ринку');
+    expect(text).toContain('$20 000 → $18 500 (−$1 500, −7,5%), 3 дн. на ринку, пробіг 120 тис. км');
   });
 
   it('formats UAH and EUR drops in the seller currency with a USD hint for non-USD', () => {

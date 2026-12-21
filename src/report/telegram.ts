@@ -44,11 +44,15 @@ function formatKyivDate(iso: string): string {
   return `${part('day')}.${part('month')}.${part('year')}`;
 }
 
+function formatMileage(km: number): string {
+  return km < 1000 ? `пробіг ${km} км` : `пробіг ${formatDecimal(km / 1000)} тис. км`;
+}
+
 function listingLine(listing: ListingView): string {
   const title = truncate(listing.title || `#${listing.id}`, MAX_TITLE_LEN);
   const fields: string[] = [`<a href="${escapeHtml(listing.url)}">${escapeHtml(title)}</a>`];
   if (listing.year != null) fields.push(String(listing.year));
-  if (listing.mileageKm != null) fields.push(`${formatDecimal(listing.mileageKm / 1000)} тис. км`);
+  if (listing.mileageKm != null) fields.push(formatMileage(listing.mileageKm));
   if (listing.priceUsd != null) fields.push(formatUsd(listing.priceUsd));
   if (listing.city) fields.push(escapeHtml(listing.city));
   return `• ${fields.join(', ')}`;
@@ -65,6 +69,7 @@ function formatPrice(amount: number, currency: Currency): string {
 function priceDropLine(drop: PriceDrop): string {
   const { listing, currency, oldPrice, newPrice } = drop;
   const title = truncate(listing.title || `#${listing.id}`, MAX_TITLE_LEN);
+  const mileage = listing.mileageKm == null ? '' : `, ${formatMileage(listing.mileageKm)}`;
   const diff = oldPrice - newPrice;
   const percent = oldPrice > 0 ? `, −${formatDecimal((diff / oldPrice) * 100)}%` : '';
   const usdHint =
@@ -72,13 +77,14 @@ function priceDropLine(drop: PriceDrop): string {
   return (
     `• <a href="${escapeHtml(listing.url)}">${escapeHtml(title)}</a>: ` +
     `${formatPrice(oldPrice, currency)} → ${formatPrice(newPrice, currency)} ` +
-    `(−${formatPrice(diff, currency)}${percent})${usdHint}, ${listing.daysOnMarket} дн. на ринку`
+    `(−${formatPrice(diff, currency)}${percent})${usdHint}, ${listing.daysOnMarket} дн. на ринку${mileage}`
   );
 }
 
 function soldLine(sold: SoldView): string {
   const title = truncate(sold.title || `#${sold.id}`, MAX_TITLE_LEN);
   const fields: string[] = [`<a href="${escapeHtml(sold.url)}">${escapeHtml(title)}</a>`];
+  if (sold.mileageKm != null) fields.push(formatMileage(sold.mileageKm));
   if (sold.price != null && sold.currency) {
     let price = formatPrice(sold.price, sold.currency);
     if (sold.currency !== 'USD' && sold.priceUsd != null) price += ` ≈ ${formatUsd(sold.priceUsd)}`;
