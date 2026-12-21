@@ -19,3 +19,6 @@ searches:
 
   - name: Audi Q5 / Q5 Sportback / SQ5 2020+ до $40k
     url: "https://auto.ria.com/uk/search/?search_type=1&category=1&all[0].any[0].brand=6&all[0].any[0].any[0].model=3222&all[0].any[0].any[1].model=62612&all[0].any[0].any[2].model=44183&all[0].any[0].year[0]=2020&price[0]=1&price[2]=40000&abroad=0&customs_cleared=1"
+
+  - name: Ford Kuga 2021+ до $26k
+    url: "https://auto.ria.com/uk/search/?search_type=1&category=1&all[0].any[0].brand=24&all[0].any[0].any[0].model=2874&all[0].any[0].year[0]=2021&price[0]=1&price[2]=26000&abroad=0&customs_cleared=1"
