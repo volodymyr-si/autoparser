@@ -354,3 +354,14 @@ describe('sendTelegram', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('formatDigest liked cars', () => {
+  it('stars liked cars in new, price drops and sold', () => {
+    const drop: PriceDrop = { listing: listing({ id: 2 }), currency: 'USD', oldPrice: 16000, newPrice: 15000, oldPriceUsd: 16000, newPriceUsd: 15000 };
+    const text = joined(formatDigest(report({
+      searches: [search({ newListings: [listing({ id: 1 }), listing({ id: 5 })], priceDrops: [drop], soldCount: 1, sold: [sold({ id: 3 })] })],
+    }), { liked: new Set([1, 2, 3]) }));
+    expect(text.match(/• ⭐ /g)).toHaveLength(3);
+    expect(text).toContain('• <a href'); // id 5 is not liked
+  });
+});

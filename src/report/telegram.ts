@@ -48,14 +48,19 @@ function formatMileage(km: number): string {
   return km < 1000 ? `пробіг ${km} км` : `пробіг ${formatDecimal(km / 1000)} тис. км`;
 }
 
-function listingLine(listing: ListingView): string {
+/** Bullet of a line; the owner's liked cars get a star. */
+function bullet(id: number, liked?: Set<number>): string {
+  return liked?.has(id) ? '• ⭐ ' : '• ';
+}
+
+function listingLine(listing: ListingView, liked?: Set<number>): string {
   const title = truncate(listing.title || `#${listing.id}`, MAX_TITLE_LEN);
   const fields: string[] = [`<a href="${escapeHtml(listing.url)}">${escapeHtml(title)}</a>`];
   if (listing.year != null) fields.push(String(listing.year));
   if (listing.mileageKm != null) fields.push(formatMileage(listing.mileageKm));
   if (listing.priceUsd != null) fields.push(formatUsd(listing.priceUsd));
   if (listing.city) fields.push(escapeHtml(listing.city));
-  return `• ${fields.join(', ')}`;
+  return `${bullet(listing.id, liked)}${fields.join(', ')}`;
 }
 
 /** Price in the seller's currency: "$15 500", "650 000 ₴", "€14 000". */
@@ -66,7 +71,7 @@ function formatPrice(amount: number, currency: Currency): string {
   return `€${digits}`;
 }
 
-function priceDropLine(drop: PriceDrop): string {
+function priceDropLine(drop: PriceDrop, liked?: Set<number>): string {
   const { listing, currency, oldPrice, newPrice } = drop;
   const title = truncate(listing.title || `#${listing.id}`, MAX_TITLE_LEN);
   const mileage = listing.mileageKm == null ? '' : `, ${formatMileage(listing.mileageKm)}`;
@@ -75,13 +80,13 @@ function priceDropLine(drop: PriceDrop): string {
   const usdHint =
     currency !== 'USD' && drop.newPriceUsd != null ? ` ≈ ${formatUsd(drop.newPriceUsd)}` : '';
   return (
-    `• <a href="${escapeHtml(listing.url)}">${escapeHtml(title)}</a>: ` +
+    `${bullet(listing.id, liked)}<a href="${escapeHtml(listing.url)}">${escapeHtml(title)}</a>: ` +
     `${formatPrice(oldPrice, currency)} → ${formatPrice(newPrice, currency)} ` +
     `(−${formatPrice(diff, currency)}${percent})${usdHint}, ${listing.daysOnMarket} дн. на ринку${mileage}`
   );
 }
 
-function soldLine(sold: SoldView): string {
+function soldLine(sold: SoldView, liked?: Set<number>): string {
   const title = truncate(sold.title || `#${sold.id}`, MAX_TITLE_LEN);
   const fields: string[] = [`<a href="${escapeHtml(sold.url)}">${escapeHtml(title)}</a>`];
   if (sold.mileageKm != null) fields.push(formatMileage(sold.mileageKm));
@@ -97,11 +102,11 @@ function soldLine(sold: SoldView): string {
     fields.push(formatUsd(sold.priceUsd));
   }
   fields.push(`${sold.daysOnMarket} дн. на ринку`);
-  return `• ${fields.join(', ')}`;
+  return `${bullet(sold.id, liked)}${fields.join(', ')}`;
 }
 
 /** Blocks are atomic (one item or one line each), so a message never splits an item or a tag. */
-function searchBlocks(search: SearchReport): string[] {
+function searchBlocks(search: SearchReport, liked?: Set<number>): string[] {
   const name = `<b><a href="${escapeHtml(search.url)}">${escapeHtml(search.search)}</a></b>`;
   if (!search.ok) {
     const error = truncate(search.error ?? 'невідома помилка', MAX_SEARCH_ERROR_LEN);
@@ -118,13 +123,13 @@ function searchBlocks(search: SearchReport): string[] {
 
   const blocks = [name, summary];
   if (search.newListings.length > 0) {
-    blocks.push('<b>Нові:</b>', ...search.newListings.map(listingLine));
+    blocks.push('<b>Нові:</b>', ...search.newListings.map((l) => listingLine(l, liked)));
   }
   if (search.priceDrops.length > 0) {
-    blocks.push('<b>Подешевшали:</b>', ...search.priceDrops.map(priceDropLine));
+    blocks.push('<b>Подешевшали:</b>', ...search.priceDrops.map((d) => priceDropLine(d, liked)));
   }
   if (search.sold.length > 0) {
-    blocks.push('<b>Продані / зняті:</b>', ...search.sold.map(soldLine));
+    blocks.push('<b>Продані / зняті:</b>', ...search.sold.map((s) => soldLine(s, liked)));
   }
   return blocks;
 }
@@ -153,11 +158,11 @@ function dashboardLink(url: string, searches: SearchReport[]): string {
 
 export function formatDigest(
   report: RunReport,
-  opts: { dashboardUrl?: string; notes?: string[] } = {},
+  opts: { dashboardUrl?: string; notes?: string[]; liked?: Set<number> } = {},
 ): string[] {
   const blocks = [`<b>🚗 AutoRia — ${formatKyivDate(report.finishedAt)}</b>`];
   for (const search of report.searches) {
-    blocks.push('', ...searchBlocks(search));
+    blocks.push('', ...searchBlocks(search, opts.liked));
   }
 
   const footer: string[] = [];

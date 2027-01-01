@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { existsSync, mkdirSync, readdirSync, copyFileSync, writeFileSync, statSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loadMarks, vehicleSiblings, type Marks } from '../marks.js';
 
 export interface DashboardSearch { id: number; name: string; url: string }
 export interface PricePoint { at: string; price: number; currency: string; priceUsd: number | null }
@@ -11,6 +12,8 @@ export interface ActiveListing {
   mileageKm: number | null; city: string | null;
   priceUsd: number | null; price: number | null; currency: string | null; firstPrice: number | null;
   searchIds: number[]; daysOnMarket: number;
+  /** Ids of every ad of this vehicle (itself included): marks given to an earlier ad still apply. */
+  adIds: number[];
   firstSeenAt: string; priceHistory: PricePoint[];
 }
 /** Left the market (sold or deleted); prices are the last asking price, not the deal price. */
@@ -21,6 +24,10 @@ export interface DashboardData {
   active: ActiveListing[];
   sold: SoldListing[];
   lastRun: { startedAt: string; finishedAt: string | null; ok: boolean; requests: number | null } | null;
+  /** owner/name: the page reads and commits marks.json there through the GitHub API. */
+  repo: string | null;
+  /** marks.json as of the build; the page prefers the live file. */
+  marks: Marks;
 }
 
 const DAY = 86_400_000;
@@ -29,7 +36,7 @@ const days = (from: string, to: string): number =>
 
 type Row = Record<string, any>;
 
-export function exportData(db: DatabaseSync, now: string): DashboardData {
+export function exportData(db: DatabaseSync, now: string, opts: { repo?: string | null; marks?: Marks } = {}): DashboardData {
   const searches = (db.prepare('SELECT id, name, url FROM searches ORDER BY id').all() as Row[])
     .map((r) => ({ id: r.id, name: r.name, url: r.url }));
 
@@ -46,6 +53,8 @@ export function exportData(db: DatabaseSync, now: string): DashboardData {
     history.set(r.listing_id, a);
   }
 
+  const siblings = vehicleSiblings(db);
+
   const q = (status: string) => db.prepare(
     `SELECT l.*, v.first_seen_at AS v_first FROM listings l JOIN vehicles v ON v.id = l.vehicle_id
      WHERE l.status = ? ORDER BY l.id`).all(status) as Row[];
@@ -58,6 +67,7 @@ export function exportData(db: DatabaseSync, now: string): DashboardData {
       price: r.price ?? null, currency: r.currency ?? null,
       firstPrice: h[0]?.price ?? r.price ?? null,
       searchIds: links.get(r.id) ?? [],
+      adIds: siblings.get(r.id) ?? [r.id],
       daysOnMarket: days(r.v_first, until),
       firstSeenAt: r.v_first,
       priceHistory: h,
@@ -73,20 +83,32 @@ export function exportData(db: DatabaseSync, now: string): DashboardData {
   return {
     generatedAt: now, searches, active, sold,
     lastRun: run ? { startedAt: run.started_at, finishedAt: run.finished_at, ok: !!run.ok, requests: run.requests } : null,
+    repo: opts.repo ?? null, marks: opts.marks ?? {},
   };
 }
 
-export function emptyData(now: string): DashboardData {
-  return { generatedAt: now, searches: [], active: [], sold: [], lastRun: null };
+export function emptyData(now: string, opts: { repo?: string | null; marks?: Marks } = {}): DashboardData {
+  return { generatedAt: now, searches: [], active: [], sold: [], lastRun: null, repo: opts.repo ?? null, marks: opts.marks ?? {} };
 }
 
-export function buildSite(dbPath: string, outDir: string, now = new Date().toISOString()): DashboardData {
+function readMarks(path: string): Marks {
+  try { return loadMarks(path); } catch (e) {
+    console.log(`::warning::${path}: ${e instanceof Error ? e.message : String(e)}`);
+    return {};
+  }
+}
+
+export function buildSite(
+  dbPath: string, outDir: string, now = new Date().toISOString(),
+  opts: { repo?: string | null; marksPath?: string } = {},
+): DashboardData {
+  const meta = { repo: opts.repo ?? process.env.GITHUB_REPOSITORY ?? null, marks: readMarks(opts.marksPath ?? process.env.MARKS_PATH ?? 'marks.json') };
   let data: DashboardData;
   if (existsSync(dbPath)) {
     const db = new DatabaseSync(dbPath, { readOnly: true });
-    try { data = exportData(db, now); } finally { db.close(); }
+    try { data = exportData(db, now, meta); } finally { db.close(); }
   } else {
-    data = emptyData(now);
+    data = emptyData(now, meta);
   }
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, 'data.json'), JSON.stringify(data));

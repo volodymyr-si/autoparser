@@ -64,6 +64,14 @@ describe('planDigests', () => {
     expect(text(parcels[0])).toContain('friend: немає chat_id у секреті TELEGRAM_CHATS, дайджест «Friends» не надіслано');
   });
 
+  it('stars the owner\'s liked cars only in the owner\'s digest', () => {
+    const r = report(['Shared']);
+    r.searches[0]!.newListings = [{ id: 7, url: 'u7', title: 'Camry', brand: null, model: null, year: null, mileageKm: null, city: null, priceUsd: null, daysOnMarket: 1 }];
+    const [friend, me] = planDigests(r, configs, { env, liked: new Set([7]) });
+    expect(text(friend)).not.toContain('⭐');
+    expect(text(me)).toContain('• ⭐ <a href="u7">Camry</a>');
+  });
+
   it('skips the owner when they have nothing to read', () => {
     expect(planDigests(report(['Friends']), configs, { env }).map((p) => p.to)).toEqual(['friend']);
   });

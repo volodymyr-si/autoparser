@@ -10,7 +10,7 @@
 <body>
 <header class="top">
   <h1>AutoRia Tracker</h1>
-  <div class="meta"><span id="updated">Оновлено: …</span><span id="runstatus" class="badge">…</span></div>
+  <div class="meta"><span id="updated">Оновлено: …</span><span id="runstatus" class="badge">…</span><button id="token" class="badge tokbtn" hidden></button><span id="msync" class="msync" role="status"></span></div>
 </header>
 <nav class="stabs" id="stabs" aria-label="Пошуки"></nav>
 <nav class="tabs" role="tablist">
@@ -27,13 +27,14 @@
       <label>Рік до<input id="f-yto" type="number" inputmode="numeric" placeholder="—"></label>
       <label>Ціна від, $<input id="f-pfrom" type="number" inputmode="numeric" placeholder="—"></label>
       <label>Ціна до, $<input id="f-pto" type="number" inputmode="numeric" placeholder="—"></label>
-      <label class="wide">Текст<input id="f-text" type="search" placeholder="назва, місто…"></label>
+      <label>Позначки<select id="f-mark"><option value="">Усі</option><option value="like">👍 Подобаються</option><option value="nostrike">Без ✖</option><option value="strike">✖ Не підходять</option><option value="note">📝 З приміткою</option></select></label>
+      <label class="wide">Текст<input id="f-text" type="search" placeholder="назва, місто, примітка…"></label>
     </div>
     <p class="count" id="count"></p>
     <div class="scroll">
       <table id="tbl" class="sortable">
         <thead><tr>
-          <th data-k="title">Авто</th><th data-k="year" class="n">Рік</th><th data-k="mileageKm" class="n">Пробіг, тис. км</th>
+          <th class="mk" aria-label="Позначки"></th><th data-k="title">Авто</th><th data-k="year" class="n">Рік</th><th data-k="mileageKm" class="n">Пробіг, тис. км</th>
           <th data-k="city">Місто</th><th data-k="priceUsd" class="n">Ціна $</th>
           <th data-k="delta" class="n">Зміна ціни</th><th data-k="daysOnMarket" class="n">Днів на ринку</th>
         </tr></thead>
@@ -44,7 +45,8 @@
   <section id="tab-sold" hidden>
     <div class="filters">
       <label>Період<select id="s-period"><option value="">Увесь час</option><option value="30">30 днів</option><option value="90">90 днів</option><option value="365">Рік</option></select></label>
-      <label class="wide">Текст<input id="s-text" type="search" placeholder="назва, місто…"></label>
+      <label>Позначки<select id="s-mark"><option value="">Усі</option><option value="like">👍 Подобаються</option><option value="nostrike">Без ✖</option><option value="strike">✖ Не підходять</option><option value="note">📝 З приміткою</option></select></label>
+      <label class="wide">Текст<input id="s-text" type="search" placeholder="назва, місто, примітка…"></label>
     </div>
     <div id="sold-empty" class="empty" hidden>Поки немає проданих авто. Статистика з’явиться, коли трекер зафіксує перші продажі.</div>
     <div id="sold-body">
@@ -55,7 +57,7 @@
       <div class="scroll">
         <table id="t-sold" class="sortable">
           <thead><tr>
-            <th data-k="title">Авто</th><th data-k="year" class="n">Рік</th><th data-k="mileageKm" class="n">Пробіг, тис. км</th>
+            <th class="mk" aria-label="Позначки"></th><th data-k="title">Авто</th><th data-k="year" class="n">Рік</th><th data-k="mileageKm" class="n">Пробіг, тис. км</th>
             <th data-k="city">Місто</th><th data-k="priceUsd" class="n">Остання ціна $</th>
             <th data-k="delta" class="n">Знижка</th><th data-k="daysOnMarket" class="n">Днів на ринку</th><th data-k="closedAt" class="n">Зникло</th>
           </tr></thead>
