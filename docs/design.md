@@ -16,6 +16,7 @@ Implements `SPEC.md`. Contracts: `src/types.ts`, DB schema: `src/schema.sql`.
 | `src/report/telegram.ts` | format `RunReport` → Telegram HTML messages (≤4096 chars), send |
 | `src/dashboard/build.ts` | DB → `site/data.json` + copy `dashboard/` static files to `site/` |
 | `src/main.ts` | CLI: config → tracker → telegram → exit code |
+| `src/marks.ts` | owner's marks (`marks.json`): parse, resolve per vehicle (reposts), liked ids for the digest |
 
 Runtime: Node 24, TypeScript run via `tsx`. SQLite via built-in `node:sqlite` (no native deps).
 Tests: vitest, offline (fixtures in `test/fixtures/`, a fake `Source` for tracker tests).

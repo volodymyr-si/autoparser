@@ -45,4 +45,12 @@ tr.hist td{background:var(--hover);white-space:normal}
 .chart svg{width:100%;height:auto;display:block}
 svg text{fill:var(--fg);font:11px system-ui,sans-serif}
 svg .m{fill:var(--muted)}svg .bar{fill:var(--accent)}svg .ln{stroke:var(--accent);fill:none;stroke-width:2}svg .dot{fill:var(--accent)}svg .ax{stroke:var(--line)}
+td.mk{padding:4px 6px;width:1%}
+.mb{font:inherit;font-size:13px;line-height:1;background:none;border:1px solid transparent;border-radius:6px;padding:4px 5px;cursor:pointer;opacity:.35;filter:grayscale(1)}
+.mb:hover{opacity:.8;border-color:var(--line)}.mb.on{opacity:1;filter:none;border-color:var(--line);background:var(--hover)}
+tr.liked td{background:color-mix(in srgb,var(--good) 7%,transparent)}
+tr.struck td{opacity:.5}tr.struck td.title a{text-decoration:line-through}tr.struck td.mk{opacity:1}
+.mnote{white-space:normal;font-size:12px;color:var(--muted);font-style:italic;margin-top:2px;max-width:340px}
+.tokbtn{background:none;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}
+.msync{font-size:12px;color:var(--muted)}.msync.bad{color:var(--bad)}
 @media (max-width:600px){.filters .wide{grid-column:span 2}.top{padding-top:12px}}

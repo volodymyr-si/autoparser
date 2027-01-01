@@ -14,6 +14,10 @@ on:
         description: Only check that auto.ria.com answers from Actions (no DB writes)
         type: boolean
         default: false
+      dashboard:
+        description: Only rebuild and deploy the dashboard (no tracking, no Telegram)
+        type: boolean
+        default: false
 
 concurrency:
   group: daily
@@ -41,7 +45,7 @@ jobs:
         run: npm run probe
 
       - name: Track
-        if: ${{ !inputs.probe }}
+        if: ${{ !inputs.probe && !inputs.dashboard }}
         run: npm run track -- ${{ github.event_name == 'schedule' && '--once-a-day' || '' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -49,14 +53,16 @@ jobs:
           TELEGRAM_CHATS: ${{ secrets.TELEGRAM_CHATS }}
 
       - name: Commit database
-        if: ${{ always() && !inputs.probe }}
+        if: ${{ always() && !inputs.probe && !inputs.dashboard }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data/autoria.db
           if git diff --cached --quiet; then echo 'no changes'; exit 0; fi
           git commit -m "data: $(date -u +%F)"
-          git push
+          # The dashboard may have committed marks.json meanwhile; only this job touches the DB.
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
+          exit 1
 
       - name: Build dashboard
         if: ${{ always() && !inputs.probe }}

@@ -26,12 +26,13 @@ export function searchesByRecipient(report: RunReport, configs: SearchConfig[]):
 
 /**
  * Each recipient gets a digest of only their searches. Run-wide errors and recipients without
- * a chat id are reported to the owner, whose parcel comes last.
+ * a chat id are reported to the owner, whose parcel comes last. Only the owner's digest stars
+ * the cars they liked.
  */
 export function planDigests(
   report: RunReport,
   configs: SearchConfig[],
-  opts: { dashboardUrl?: string; env?: Env } = {},
+  opts: { dashboardUrl?: string; env?: Env; liked?: Set<number> } = {},
 ): Parcel[] {
   const env = opts.env ?? process.env;
   const groups = searchesByRecipient(report, configs);
@@ -50,7 +51,7 @@ export function planDigests(
 
   const own = groups.get('me')!;
   if (own.length > 0 || report.errors.length > 0 || notes.length > 0) {
-    parcels.push({ to: 'me', messages: formatDigest({ ...report, searches: own }, { dashboardUrl: opts.dashboardUrl, notes }) });
+    parcels.push({ to: 'me', messages: formatDigest({ ...report, searches: own }, { dashboardUrl: opts.dashboardUrl, notes, liked: opts.liked }) });
   }
   return parcels;
 }
